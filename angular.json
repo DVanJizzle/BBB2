@@ -28,8 +28,7 @@
             "styles": [
               "src/styles.css"
             ],
-            "outputMode": "static",
-            "ssr": false
+            "outputMode": "static"
           },
           "configurations": {
             "production": {
