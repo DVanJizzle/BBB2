@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
+import { ChangeDetectorRef } from '@angular/core';
 
 @Component({
   selector: 'app-root',
@@ -8,7 +8,7 @@ import { HttpClient } from '@angular/common/http';
   styleUrl: './app.css'
 })
 export class App {
-  constructor(private http: HttpClient) {
+  constructor(private http: HttpClient, private cdr: ChangeDetectorRef) {
     
 }
 
@@ -28,8 +28,9 @@ async getUserWishlistData(): Promise<void> {
 
   this.isRunning = true;
 
+  this.linkProvided = false;
   let winnerMethodRunning: number = Math.floor(Math.random() * this.methodRunningPhrases.length);
-  this.labelText = this.methodRunningPhrases[winnerMethodRunning]//"Spin the wheel!" 
+  this.labelText = this.methodRunningPhrases[winnerMethodRunning]
 
   var input = (document.getElementById("Input") as HTMLInputElement).value;
   if (input === "")
@@ -52,12 +53,14 @@ async getUserWishlistData(): Promise<void> {
     this.linkProvided = true;
     window.open(this.link);
     let winnerPhrase: number = Math.floor(Math.random() * this.successPhrases.length);
-    this.labelText = this.successPhrases[winnerPhrase]
+    this.labelText = this.successPhrases[winnerPhrase];
+    this.cdr.detectChanges();
     this.isRunning = false;
   }
   catch
   {
-    this.labelText = "Something went wrong. You can find your Bandcamp name in the link of your profile page."
+    this.labelText = "Something went wrong. You can find your Bandcamp name in the link of your profile page.";
+    this.cdr.detectChanges();
     this.isRunning = false;
   }
 
