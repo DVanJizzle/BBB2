@@ -13,7 +13,7 @@ export class App {
 }
 
 title = 'Bandcamp Backlog Breaker';
-proxyUrl = "https://corsproxy.io/?url=";
+proxyUrl = "";//"https://corsproxy.io/?url=";
 errorMessage: boolean = true;
 labelText = ""
 isRunning = false
