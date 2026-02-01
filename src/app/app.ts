@@ -13,7 +13,7 @@ export class App {
 }
 
 title = 'Bandcamp Backlog Breaker';
-proxyUrl = "";//"https://corsproxy.io/?url=";
+proxyUrl = ""//"https://corsproxy.io/?url=";
 errorMessage: boolean = true;
 labelText = ""
 isRunning = false
@@ -43,6 +43,13 @@ async getUserWishlistData(): Promise<void> {
       
   var htmlContent: string;
   var SizeAndId = new Array<string>(2);
+
+  
+  console.log("INCOMING MESSAGE")
+  this.http.get(`/apirequest?url=${wishlist}`, {
+    responseType: 'text'
+    }).subscribe(res => {console.log('Ergebnis: ', res)});
+  console.log("END OF MESSAGE")
 
   try
   {
@@ -74,7 +81,7 @@ getFanIdAndCount(htmlContent: string): string[]
   const regexWishlistCount = /<li\s+data-tab="wishlist"[^>]*>\s*<span[^>]*>\s*[^<]*<span\s+class="count">(\d+)<\/span>\s*<\/span>\s*<\/li>/
   let wishlistSize = htmlContent.match(regexWishlistCount);
   if (wishlistSize && wishlistSize[1]) {
-    result[0] = Math.min(Number(wishlistSize[1]),500).toString();
+    result[0] = Math.min(Number(wishlistSize[1]),400).toString();
   }
   else {throw new Error("Wishlist size not found");}
 
@@ -89,9 +96,6 @@ getFanIdAndCount(htmlContent: string): string[]
 }
 
 async requestWishlistItems(SizeAndId: string[]): Promise<string[]> {
-
-  console.log(SizeAndId[0]);
-  console.log(SizeAndId[1]);
 
   let url: string = this.proxyUrl + "https://bandcamp.com/api/fancollection/1/wishlist_items";
   let response = await fetch(url,
