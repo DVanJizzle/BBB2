@@ -13,7 +13,6 @@ export class App {
 }
 
 title = 'Bandcamp Backlog Breaker';
-proxyUrl = ""//"https://corsproxy.io/?url=";
 errorMessage: boolean = true;
 labelText = ""
 isRunning = false
@@ -39,20 +38,21 @@ async getUserWishlistData(): Promise<void> {
     this.isRunning = false;
     return;
   }
-  let wishlist: string = this.proxyUrl + "https://bandcamp.com/" + input + "/wishlist";
+  let wishlist: string = "https://bandcamp.com/" + input + "/wishlist";
       
   var htmlContent: string;
   var SizeAndId = new Array<string>(2);
 
   
   console.log("INCOMING MESSAGE")
-  this.http.get(`/apirequest?url=${wishlist}`, {
-    responseType: 'text'
-    }).subscribe(res => {console.log('Ergebnis: ', res)});
+  const test = await fetch('/apirequest?url=' + wishlist).then(res => res.text());
+  console.log(test)
   console.log("END OF MESSAGE")
 
   try
   {
+    console.log("Arrived")
+
     htmlContent = await fetch(wishlist).then(res => res.text());
     SizeAndId = this.getFanIdAndCount(htmlContent);
     let albumLinks = await this.requestWishlistItems(SizeAndId);
@@ -97,7 +97,7 @@ getFanIdAndCount(htmlContent: string): string[]
 
 async requestWishlistItems(SizeAndId: string[]): Promise<string[]> {
 
-  let url: string = this.proxyUrl + "https://bandcamp.com/api/fancollection/1/wishlist_items";
+  let url: string = "https://bandcamp.com/api/fancollection/1/wishlist_items";
   let response = await fetch(url,
     {
       method: "POST",
