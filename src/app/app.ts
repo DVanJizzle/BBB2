@@ -43,17 +43,9 @@ async getUserWishlistData(): Promise<void> {
   var htmlContent: string;
   var SizeAndId = new Array<string>(2);
 
-  
-  console.log("INCOMING MESSAGE")
-  const test = await fetch('/apirequest?url=' + wishlist).then(res => res.text());
-  console.log(test)
-  console.log("END OF MESSAGE")
-
   try
   {
-    console.log("Arrived")
-
-    htmlContent = await fetch(wishlist).then(res => res.text());
+    htmlContent = await fetch(`/apirequest?url=${encodeURIComponent(wishlist)}`).then(res => res.text());
     SizeAndId = this.getFanIdAndCount(htmlContent);
     let albumLinks = await this.requestWishlistItems(SizeAndId);
     this.link = this.getRandomWishlistItem(albumLinks, SizeAndId[0]);
@@ -96,15 +88,15 @@ getFanIdAndCount(htmlContent: string): string[]
 }
 
 async requestWishlistItems(SizeAndId: string[]): Promise<string[]> {
-
   let url: string = "https://bandcamp.com/api/fancollection/1/wishlist_items";
-  let response = await fetch(url,
+  let response = await fetch(`/apirequest`,
     {
       method: "POST",
       headers: {
       },
       
       body: JSON.stringify({
+        "url": url,
         "count": SizeAndId[0],
         "fan_id": SizeAndId[1],
         "older_than_token": "9999999999:9999999999:a::"
