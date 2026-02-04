@@ -26,12 +26,13 @@ async getUserWishlistData(): Promise<void> {
   }
 
   this.isRunning = true;
-
+try
+  {
   this.linkProvided = false;
   let winnerMethodRunning: number = Math.floor(Math.random() * this.methodRunningPhrases.length);
   this.labelText = this.methodRunningPhrases[winnerMethodRunning]
 
-  var input = (document.getElementById("Input") as HTMLInputElement).value;
+  var input = (document.getElementById("Input") as HTMLInputElement).value.trimEnd();
   if (input === "")
   {
     this.labelText = "Something went wrong. You can find your Bandcamp name in the link of your profile page."
@@ -43,8 +44,7 @@ async getUserWishlistData(): Promise<void> {
   var htmlContent: string;
   var SizeAndId = new Array<string>(2);
 
-  try
-  {
+  
     htmlContent = await fetch(`/apirequest?url=${encodeURIComponent(wishlist)}`).then(res => res.text());
     SizeAndId = this.getFanIdAndCount(htmlContent);
     let albumLinks = await this.requestWishlistItems(SizeAndId);
@@ -166,7 +166,6 @@ methodRunningPhrases = [
   "Fingering the piano.",
   "Ascertaining the worst possible thing to recommend.",
   "Let your fate take the reins.",
-  "Turning the wall of death into a wall of life.",
   "Turning the wall of death into a wall of live, laugh, love.",
   "Pressing that button is the pesto to my spaghetti code.",
   "Deflecting ethical concerns.",
