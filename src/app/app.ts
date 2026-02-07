@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectorRef } from '@angular/core';
+import { url } from 'node:inspector';
 
 @Component({
   selector: 'app-root',
@@ -35,6 +36,10 @@ try
   var input = (document.getElementById("Input") as HTMLInputElement).value.trimEnd();
   if (input === "")
   {
+    this.link = "2222222222222222222222222222222222222222222222222222222222222222222222222222222222"
+    this.linkProvided = true;
+    this.cdr.detectChanges();
+
     this.labelText = "Something went wrong. You can find your Bandcamp name in the link of your profile page."
     this.isRunning = false;
     return;

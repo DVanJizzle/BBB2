@@ -98,6 +98,8 @@ div.uno {
 
 a.dos {
   font-size: 1.5rem;
+  width: 90%;
+  line-break: anywhere;
 }
 
 footer {
@@ -106,14 +108,18 @@ footer {
 }
 
 img.yt {
-  height: 3%;
-  width: 3%;
+  height: auto;
+  width: auto;
+  max-width: 30px;
+  max-height: 30px;
   margin-left: 20px;
 }
 
 img.bc {
-  height: 13%;
-  width: 13%;
+  height: auto;
+  width: auto;
+  max-width: 120px;
+  max-height: 120px;
 }
 
 
