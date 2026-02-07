@@ -36,10 +36,6 @@ try
   var input = (document.getElementById("Input") as HTMLInputElement).value.trimEnd();
   if (input === "")
   {
-    this.link = "2222222222222222222222222222222222222222222222222222222222222222222222222222222222"
-    this.linkProvided = true;
-    this.cdr.detectChanges();
-
     this.labelText = "Something went wrong. You can find your Bandcamp name in the link of your profile page."
     this.isRunning = false;
     return;
