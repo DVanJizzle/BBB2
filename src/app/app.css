@@ -1,5 +1,4 @@
 
-
 .app-wrapper {
   display: flex;
   flex-flow: column;
@@ -67,6 +66,7 @@ input[type = text] {
   border-color: #1da0c3;
   outline-color: #1da0c3;
   height: 1.75rem;
+  font-size: 16px;
 }
 
 input::placeholder {
