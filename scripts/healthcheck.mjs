@@ -45,8 +45,10 @@ async function main() {
   else { pass('front page is served'); }
   csp ? pass('Content-Security-Policy header present') : fail('Content-Security-Policy header is missing');
 
-  const privacy = await call('/privacy.html');
-  privacy.status === 200 ? pass('privacy page is served') : fail(`GET /privacy.html returned ${privacy.status}`);
+  for (const page of ['/faq.html', '/privacy.html']) {
+    const res = await call(page);
+    res.status === 200 ? pass(`${page} is served`) : fail(`GET ${page} returned ${res.status}`);
+  }
 
   for (const file of ['/robots.txt', '/sitemap.xml']) {
     const res = await call(file);

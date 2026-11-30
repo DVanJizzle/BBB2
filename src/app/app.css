@@ -230,28 +230,6 @@ details.help p.helpNote {
   margin: 0.5rem 0;
 }
 
-section.faq {
-  margin: 1.5rem 0 1rem 0;
-  width: 95%;
-  max-inline-size: 65rem;
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-section.faq h2 {
-  font-size: 1.5rem;
-  font-weight: 500;
-  margin: 0 0 0.5rem 0;
-  color: var(--gray-900);
-}
-
-section.faq details.help {
-  margin: 0.25rem 0;
-}
-
-section.faq details.help summary {
-  font-size: 1.1rem;
-}
-
 details.help p.helpNote a {
   color: #0b6e8a;
 }
