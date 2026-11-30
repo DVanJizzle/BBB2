@@ -61,9 +61,8 @@ try
     }
     htmlContent = await pageResponse.text();
     SizeAndId = this.getFanIdAndCount(htmlContent);
-    let items = await this.requestWishlistItems(SizeAndId);
-    if (!items || items.length === 0) { throw new Error("Wishlist size not found"); }
-    let item = this.getRandomWishlistItem(items);
+    let item = await this.requestRandomWishlistItem(SizeAndId);
+    if (!item) { throw new Error("Wishlist size not found"); }
     this.link = item.item_url;
     this.coverUrl = item.item_art_url ?? "";
     this.albumTitle = item.item_title ?? "";
@@ -94,7 +93,7 @@ getFanIdAndCount(htmlContent: string): string[]
   const regexWishlistCount = /<li\s+data-tab="wishlist"[^>]*>\s*<span[^>]*>\s*[^<]*<span\s+class="count">(\d+)<\/span>\s*<\/span>\s*<\/li>/
   let wishlistSize = htmlContent.match(regexWishlistCount);
   if (wishlistSize && wishlistSize[1]) {
-    result[0] = Math.min(Number(wishlistSize[1]),400).toString();
+    result[0] = wishlistSize[1];
   }
   else {throw new Error("Wishlist size not found");}
 
@@ -108,23 +107,46 @@ getFanIdAndCount(htmlContent: string): string[]
   return result;
 }
 
-async requestWishlistItems(SizeAndId: string[]): Promise<any[]> {
+// Picks a random position first and only loads the wishlist up to that position
+// (the API can only be read from the newest item downwards). The result is still
+// uniformly random, but needs on average only half of the data and requests.
+async requestRandomWishlistItem(SizeAndId: string[]): Promise<any> {
   let url: string = "https://bandcamp.com/api/fancollection/1/wishlist_items";
-  let response = await fetch(`/apirequest`,
-    {
-      method: "POST",
-      headers: {
-      },
-      
-      body: JSON.stringify({
-        "url": url,
-        "count": SizeAndId[0],
-        "fan_id": SizeAndId[1],
-        "older_than_token": "9999999999:9999999999:a::"
-      })
-    }).then(res => res.json())
+  const total = Math.floor(Math.random() * Number(SizeAndId[0])) + 1;
+  const pageSize = 2000;   // large pages: a typical wishlist needs a single request
+  const maxPages = 25;
+  const pauseMs = 750;     // short pause between pages, only relevant for huge wishlists
 
-  return response.items;
+  let items: any[] = [];
+  let token = "9999999999:9999999999:a::";
+
+  for (let page = 0; page < maxPages; page++) {
+    if (page > 0) {
+      await new Promise(resolve => setTimeout(resolve, pauseMs));
+    }
+
+    const res = await fetch(`/apirequest`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          "url": url,
+          "count": Math.min(total - items.length, pageSize).toString(),
+          "fan_id": SizeAndId[1],
+          "older_than_token": token
+        })
+      });
+    if (!res.ok) { throw new Error("Wishlist request failed"); }
+    const response = await res.json();
+
+    items = items.concat(response.items ?? []);
+    if (!response.more_available || !response.last_token || items.length >= total) {
+      break;
+    }
+    token = response.last_token;
+  }
+
+  // the item at the picked position is the last one loaded
+  return items[items.length - 1];
 }
 
 getPlayerUrl(item: any): SafeResourceUrl | null {
@@ -133,10 +155,6 @@ getPlayerUrl(item: any): SafeResourceUrl | null {
   const type = item.tralbum_type === "t" ? "track" : "album";
   return this.sanitizer.bypassSecurityTrustResourceUrl(
     `https://bandcamp.com/EmbeddedPlayer/${type}=${id}/size=large/bgcol=ffffff/linkcol=1da0c3/tracklist=false/artwork=none/transparent=true/`);
-}
-
-getRandomWishlistItem(items: any[]): any {
-  return items[Math.floor(Math.random() * items.length)];
 }
 
 methodRunningPhrases = [

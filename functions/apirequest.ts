@@ -64,9 +64,23 @@ export async function onRequestPost({request}) {
   if (!upstream.ok) {
     return errorResponse(upstream.status, `Bandcamp responded with ${upstream.status}`);
   }
-  const response = await upstream.json();
+  const response: any = await upstream.json();
 
-  return new Response(JSON.stringify(response), {
+  // Bandcamp returns ~2 KB per item; the client only needs a few fields.
+  const slim = {
+    items: (response.items ?? []).map((i: any) => ({
+      item_url: i.item_url,
+      item_art_url: i.item_art_url,
+      item_title: i.item_title,
+      band_name: i.band_name,
+      tralbum_id: i.tralbum_id,
+      tralbum_type: i.tralbum_type,
+    })),
+    more_available: response.more_available,
+    last_token: response.last_token,
+  };
+
+  return new Response(JSON.stringify(slim), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Access-Control-Allow-Origin": "*",
