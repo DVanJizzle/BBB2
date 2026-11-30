@@ -48,6 +48,11 @@ async function main() {
   const privacy = await call('/privacy.html');
   privacy.status === 200 ? pass('privacy page is served') : fail(`GET /privacy.html returned ${privacy.status}`);
 
+  for (const file of ['/robots.txt', '/sitemap.xml']) {
+    const res = await call(file);
+    res.status === 200 ? pass(`${file} is served`) : fail(`GET ${file} returned ${res.status}`);
+  }
+
   // 2. wishlist page through the proxy
   const pageRes = await call(`/apirequest?name=${encodeURIComponent(name)}`);
   if (pageRes.status !== 200) {

@@ -20,6 +20,42 @@
   <link rel="icon" type="image/x-icon" href="shark2.ico">
 </head>
 <body>
-  <app-root></app-root>
+  <app-root>
+    <!-- Static fallback for crawlers, link previews and visitors without JavaScript.
+         Angular replaces it as soon as the app starts. The text is a copy of the intro,
+         how-to and FAQ in src/app/app.html. Keep both in sync. -->
+    <main class="seo-fallback">
+      <h1>Bandcamp Backlog Breaker</h1>
+      <p>Got too much good music on your Watchlist and you don't know where to start?</p>
+      <p>Let the Bandcamp Backlog Breaker decide which band you should support next!</p>
+      <p>Enter your Bandcamp name and get a random album from your Bandcamp wishlist, with cover art and a player to listen to it right away. Free, no login, no sign-up.</p>
+
+      <h2>How does this work?</h2>
+      <ol>
+        <li>Open your Bandcamp profile. Your name is the last part of the link: bandcamp.com/your-name.</li>
+        <li>Type your name into the field and hit "Let's rock".</li>
+        <li>A random album from your wishlist is procured together with a snarky remark.</li>
+        <li>Buy and spin again!</li>
+      </ol>
+      <p>Your wishlist has to be public. You can change this in your Bandcamp privacy settings.</p>
+
+      <h2>FAQ</h2>
+      <h3>Where do I find my Bandcamp name?</h3>
+      <p>Open your profile on Bandcamp. Your name is the last part of the address: bandcamp.com/your-name. You can also paste the whole profile link into the field.</p>
+      <h3>It says my wishlist is empty or private. Why?</h3>
+      <p>The Backlog Breaker can only read public wishlists. Make your wishlist public in your Bandcamp privacy settings and try again. An empty wishlist of course has nothing to recommend.</p>
+      <h3>Is the album really random?</h3>
+      <p>Yes. Every album on your wishlist has the same chance of being picked, no matter how long the list is.</p>
+      <h3>Does it work with a huge wishlist?</h3>
+      <p>Yes, the whole wishlist is used, even with thousands of albums. Big wishlists just take a few seconds longer to load.</p>
+      <h3>Do I need to log in, and what happens to my data?</h3>
+      <p>No login is needed. Only your public wishlist is read, and nothing about you is stored. Details are in the <a href="/privacy.html">privacy notice</a>.</p>
+      <h3>Is this an official Bandcamp service?</h3>
+      <p>No. It is an independent fan project and not affiliated with, endorsed by or sponsored by Bandcamp.</p>
+    </main>
+  </app-root>
+  <noscript>
+    <p style="font-family: Arial, Helvetica, sans-serif; padding: 0 1rem;">The Bandcamp Backlog Breaker needs JavaScript to fetch a random album from your wishlist.</p>
+  </noscript>
 </body>
 </html>

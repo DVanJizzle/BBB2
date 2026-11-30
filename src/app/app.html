@@ -45,6 +45,10 @@
       <p class="mainP">
         Let the Bandcamp Backlog Breaker decide which band you should support next!
       </p>
+      <p class="mainP">
+        Enter your Bandcamp name and get a random album from your Bandcamp wishlist, with cover art
+        and a player to listen to it right away. Free, no login, no sign-up.
+      </p>
       }
 
       @if (!recommendation()) {
@@ -58,6 +62,36 @@
         </ol>
         <p class="helpNote">Your wishlist has to be <strong>public</strong>. You can change this in your Bandcamp privacy settings.</p>
       </details>
+
+      <!-- NOTE: the FAQ text is duplicated in src/index.html (static fallback for crawlers
+           and visitors without JavaScript). Keep both in sync. -->
+      <section class="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">FAQ</h2>
+        <details class="help">
+          <summary>Where do I find my Bandcamp name?</summary>
+          <p class="helpNote">Open your profile on Bandcamp. Your name is the last part of the address: bandcamp.com/<strong>your-name</strong>. You can also paste the whole profile link into the field.</p>
+        </details>
+        <details class="help">
+          <summary>It says my wishlist is empty or private. Why?</summary>
+          <p class="helpNote">The Backlog Breaker can only read public wishlists. Make your wishlist public in your Bandcamp privacy settings and try again. An empty wishlist of course has nothing to recommend.</p>
+        </details>
+        <details class="help">
+          <summary>Is the album really random?</summary>
+          <p class="helpNote">Yes. Every album on your wishlist has the same chance of being picked, no matter how long the list is.</p>
+        </details>
+        <details class="help">
+          <summary>Does it work with a huge wishlist?</summary>
+          <p class="helpNote">Yes, the whole wishlist is used, even with thousands of albums. Big wishlists just take a few seconds longer to load.</p>
+        </details>
+        <details class="help">
+          <summary>Do I need to log in, and what happens to my data?</summary>
+          <p class="helpNote">No login is needed. Only your public wishlist is read, and nothing about you is stored. Details are in the <a href="/privacy.html">privacy notice</a>.</p>
+        </details>
+        <details class="help">
+          <summary>Is this an official Bandcamp service?</summary>
+          <p class="helpNote">No. It is an independent fan project and not affiliated with, endorsed by or sponsored by Bandcamp.</p>
+        </details>
+      </section>
       }
     </div>
   </main>

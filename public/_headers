@@ -4,3 +4,7 @@
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
+# Keep the default *.pages.dev address out of search results; only backlogbreaker.com should be indexed.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex

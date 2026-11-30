@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /apirequest
+
+Sitemap: https://backlogbreaker.com/sitemap.xml
