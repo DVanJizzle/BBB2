@@ -13,10 +13,10 @@
         <label>{{ labelText() }}</label>
       </div>
 
-      @if (isRunning() && isLargeList()) {
+      @if (isRunning() && loadingText(); as text) {
       <div class="loader" role="status">
         <span class="spinner" aria-hidden="true"></span>
-        <span>Big wishlist! Loading it may take a few seconds...</span>
+        <span>{{ text }}</span>
       </div>
       }
 

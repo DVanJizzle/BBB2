@@ -18,13 +18,19 @@ export interface WishlistPage {
 export class ProfileNotFoundError extends Error {}
 export class WishlistUnavailableError extends Error {}   // empty or private
 export class BandcampUnavailableError extends Error {}
-export class RateLimitedError extends Error {}
+export class RateLimitedError extends Error {
+  constructor(message: string, readonly retryAfterSeconds?: number) {
+    super(message);
+  }
+}
 
 const PAGE_SIZE = 2000;       // a typical wishlist needs a single request
 const MAX_PAGES = 25;
 const PAUSE_BETWEEN_PAGES_MS = 750;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const FIRST_PAGE_TOKEN = '9999999999:9999999999:a::';
+const RETRY_DELAY_MS = 1500;
+const MAX_RETRY_AFTER_SECONDS = 300;
 
 /**
  * Reads fan id and wishlist size from the HTML of a Bandcamp wishlist page.
@@ -163,16 +169,35 @@ export class WishlistService {
     entry.token = token || entry.token;
   }
 
+  /**
+   * One automatic retry for network errors and 503 (the proxy's "Bandcamp had a temporary
+   * problem"). 429, 502 (e.g. blocked) and everything else are not retried, so a block or a
+   * rate limit is never hammered.
+   */
   private async request(url: string, init?: RequestInit): Promise<Response> {
-    let res: Response;
-    try {
-      res = await fetch(url, init);
-    } catch {
-      throw new BandcampUnavailableError('Network error');
+    for (let attempt = 0; ; attempt++) {
+      let res: Response | null = null;
+      try {
+        res = await fetch(url, init);
+      } catch {
+        res = null; // network error
+      }
+
+      const transient = res === null || res.status === 503;
+      if (transient && attempt === 0) {
+        await new Promise(resolve => setTimeout(resolve, RETRY_DELAY_MS));
+        continue;
+      }
+      if (res === null) { throw new BandcampUnavailableError('Network error'); }
+
+      if (res.status === 404) { throw new ProfileNotFoundError('Profile not found'); }
+      if (res.status === 429) {
+        const seconds = Math.ceil(Number(res.headers.get('Retry-After')));
+        throw new RateLimitedError('Too many requests',
+          Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds, MAX_RETRY_AFTER_SECONDS) : undefined);
+      }
+      if (!res.ok) { throw new BandcampUnavailableError(`Status ${res.status}`); }
+      return res;
     }
-    if (res.status === 404) { throw new ProfileNotFoundError('Profile not found'); }
-    if (res.status === 429) { throw new RateLimitedError('Too many requests'); }
-    if (!res.ok) { throw new BandcampUnavailableError(`Status ${res.status}`); }
-    return res;
   }
 }

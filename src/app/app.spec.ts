@@ -1,7 +1,22 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { App } from './app';
+import { App, loadingMessage } from './app';
 import { ProfileNotFoundError, WishlistService } from './wishlist.service';
+
+describe('loadingMessage', () => {
+  it('has no message up to 500 albums', () => {
+    expect(loadingMessage(0)).toBeNull();
+    expect(loadingMessage(500)).toBeNull();
+  });
+
+  it('uses the right message above each threshold', () => {
+    expect(loadingMessage(501)).toBe("That's a big wishlist, my friend! Loading may take a little longer.");
+    expect(loadingMessage(1000)).toContain('big wishlist');
+    expect(loadingMessage(1001)).toBe("That's a lotta albums! This might take a few seconds.");
+    expect(loadingMessage(1500)).toContain('lotta albums');
+    expect(loadingMessage(1501)).toBe('Half of Bandcamp on that wishlist. This might take some time.');
+  });
+});
 
 describe('App', () => {
   const getRandomItem = vi.fn();
@@ -58,6 +73,7 @@ describe('App', () => {
     const run = fixture.componentInstance.getUserWishlistData('big');
     await fixture.whenStable();
     expect(el.querySelector('.spinner')).not.toBeNull();
+    expect(el.querySelector('.loader')?.textContent).toContain('Half of Bandcamp on that wishlist');
 
     release();
     await run;

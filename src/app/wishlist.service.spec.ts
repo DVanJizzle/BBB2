@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import {
-  ProfileNotFoundError, RateLimitedError, WishlistService, WishlistUnavailableError,
+  BandcampUnavailableError, ProfileNotFoundError, RateLimitedError, WishlistService, WishlistUnavailableError,
   normalizeBandcampName, parseWishlistPage
 } from './wishlist.service';
 
@@ -122,6 +122,55 @@ describe('WishlistService', () => {
 
     const item = await service.getRandomItem('someone');
     expect(item.item_url).toBe('https://artist.bandcamp.com/album/a1');
+  });
+
+  it('gives up after a single retry', async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock
+        .mockResolvedValueOnce(new Response('{}', { status: 503 }))
+        .mockRejectedValueOnce(new TypeError('offline'));
+
+      const promise = service.getRandomItem('flaky').catch(e => e);
+      await vi.runAllTimersAsync();
+
+      expect(await promise).toBeInstanceOf(BandcampUnavailableError);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('retries once on a temporary error (503) and on network errors, and succeeds', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      fetchMock
+        .mockResolvedValueOnce(new Response('{}', { status: 503 }))
+        .mockResolvedValueOnce(new Response(pageWithBlob(7, 2)))
+        .mockRejectedValueOnce(new TypeError('offline'))
+        .mockResolvedValueOnce(json({ items: makeItems(2), more_available: false, last_token: 't' }));
+
+      const promise = service.getRandomItem('flaky');
+      await vi.runAllTimersAsync();
+
+      expect((await promise).item_title).toBe('Album 0');
+      expect(fetchMock).toHaveBeenCalledTimes(4);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not retry 502 (blocked) or 429', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 502 }));
+    await expect(service.getRandomItem('blocked')).rejects.toBeInstanceOf(BandcampUnavailableError);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 429, headers: { 'Retry-After': '45' } }));
+    const error = await service.getRandomItem('busy').catch(e => e);
+    expect(error).toBeInstanceOf(RateLimitedError);
+    expect(error.retryAfterSeconds).toBe(45);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('maps proxy status codes to errors', async () => {

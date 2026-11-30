@@ -1,4 +1,11 @@
 /* You can add global styles to this file, and also import other style files */
+:root {
+  /* The page is designed for a light background only; without explicit colors
+     browsers in dark mode / with forced dark rendering made the text unreadable. */
+  color-scheme: light;
+  --gray-900: #1f2933;
+}
+
 html {
   height: 100%;
 }
@@ -6,4 +13,6 @@ html {
 body {
   height: 100%;
   margin: 0;
+  background: #fff;
+  color: var(--gray-900);
 }

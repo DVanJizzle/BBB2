@@ -72,8 +72,11 @@ async function isRateLimited(request: Request): Promise<boolean> {
 }
 
 function upstreamError(status: number): Response {
-  // pass 404 through so the client can tell "profile not found" from "Bandcamp unreachable"
-  return jsonError(status === 404 ? 404 : 502, `Bandcamp responded with ${status}`, { upstreamStatus: status });
+  // 404 is passed through so the client can tell "profile not found" from "Bandcamp unreachable".
+  // 503 marks a temporary Bandcamp problem (the client retries once); 502 is everything else
+  // (for example a block) and is never retried.
+  const mapped = status === 404 ? 404 : status >= 500 ? 503 : 502;
+  return jsonError(mapped, `Bandcamp responded with ${status}`, { upstreamStatus: status });
 }
 
 async function guard(request: Request): Promise<Response | null> {
@@ -119,7 +122,7 @@ export async function onRequestGet({ request }: { request: Request }) {
       upstream = await fetchPage(next.origin + next.pathname);
     }
   } catch {
-    return jsonError(502, "Bandcamp is unreachable");
+    return jsonError(503, "Bandcamp is unreachable");
   }
   if (upstream.status >= 300 && upstream.status < 400) {
     return upstreamError(404);
@@ -171,7 +174,7 @@ export async function onRequestPost({ request }: { request: Request }) {
       redirect: "manual",
     });
   } catch {
-    return jsonError(502, "Bandcamp is unreachable");
+    return jsonError(503, "Bandcamp is unreachable");
   }
   if (!upstream.ok) {
     return upstreamError(upstream.status);

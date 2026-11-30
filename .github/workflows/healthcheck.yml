@@ -1,0 +1,25 @@
+name: Live health check
+
+# Checks daily that the live site can still fetch a wishlist from Bandcamp.
+# A failed run shows up in the Actions tab and triggers GitHub's usual failure notification.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  healthcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/healthcheck.mjs
+        env:
+          BASE_URL: https://backlogbreaker.com
+          BANDCAMP_NAME: thedizzlingone

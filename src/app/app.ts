@@ -1,12 +1,20 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import {
   BandcampUnavailableError, ProfileNotFoundError, RateLimitedError, WishlistItem,
   WishlistService, WishlistUnavailableError, normalizeBandcampName
 } from './wishlist.service';
 
-/** From this wishlist size on, a loading indicator is shown. */
-export const LARGE_WISHLIST = 500;
+/**
+ * Loading text for big wishlists (loading indicator is shown above 500 albums),
+ * or null if the wishlist is small enough to need none.
+ */
+export function loadingMessage(total: number): string | null {
+  if (total > 1500) { return "Half of Bandcamp on that wishlist. This might take some time."; }
+  if (total > 1000) { return "That's a lotta albums! This might take a few seconds."; }
+  if (total > 500) { return "That's a big wishlist, my friend! Loading may take a little longer."; }
+  return null;
+}
 
 interface Recommendation {
   link: string;
@@ -28,7 +36,8 @@ export class App {
   readonly title = 'Bandcamp Backlog Breaker';
   readonly labelText = signal('');
   readonly isRunning = signal(false);
-  readonly isLargeList = signal(false);
+  private readonly wishlistTotal = signal(0);
+  readonly loadingText = computed(() => loadingMessage(this.wishlistTotal()));
   readonly recommendation = signal<Recommendation | null>(null);
 
   async onSubmit(event: Event, input: string): Promise<void> {
@@ -42,7 +51,7 @@ export class App {
     }
 
     this.isRunning.set(true);
-    this.isLargeList.set(false);
+    this.wishlistTotal.set(0);
     this.recommendation.set(null);
     this.labelText.set(this.methodRunningPhrases[Math.floor(Math.random() * this.methodRunningPhrases.length)]);
 
@@ -53,7 +62,7 @@ export class App {
         return;
       }
 
-      const item = await this.wishlist.getRandomItem(name, total => this.isLargeList.set(total >= LARGE_WISHLIST));
+      const item = await this.wishlist.getRandomItem(name, total => this.wishlistTotal.set(total));
       this.recommendation.set(this.toRecommendation(item));
       this.labelText.set(this.successPhrases[Math.floor(Math.random() * this.successPhrases.length)]);
     }
@@ -61,7 +70,7 @@ export class App {
       this.labelText.set(this.errorMessage(e));
     }
     finally {
-      this.isLargeList.set(false);
+      this.wishlistTotal.set(0);
       this.isRunning.set(false);
     }
   }
@@ -87,7 +96,10 @@ export class App {
       return "This wishlist is empty or private. Make it public in your Bandcamp settings and try again.";
     }
     if (e instanceof RateLimitedError) {
-      return "Whoa, slow down! Too many requests. Please wait a minute and try again.";
+      const wait = e.retryAfterSeconds;
+      return wait
+        ? `Whoa, slow down! Too many requests. Please try again in ${wait} second${wait === 1 ? "" : "s"}.`
+        : "Whoa, slow down! Too many requests. Please wait a minute and try again.";
     }
     if (e instanceof BandcampUnavailableError) {
       return "Bandcamp is not answering our request right now. Please try again later.";
