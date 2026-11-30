@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectorRef } from '@angular/core';
-import { url } from 'node:inspector';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-root',
@@ -9,7 +9,7 @@ import { url } from 'node:inspector';
   styleUrl: './app.css'
 })
 export class App {
-  constructor(private http: HttpClient, private cdr: ChangeDetectorRef) {
+  constructor(private http: HttpClient, private cdr: ChangeDetectorRef, private sanitizer: DomSanitizer) {
     
 }
 
@@ -19,6 +19,10 @@ labelText = ""
 isRunning = false
 linkProvided: boolean = false;
 link = ""
+coverUrl = ""
+albumTitle = ""
+artistName = ""
+playerUrl: SafeResourceUrl | null = null;
 
 async getUserWishlistData(): Promise<void> {
   if (this.isRunning)
@@ -30,6 +34,7 @@ async getUserWishlistData(): Promise<void> {
 try
   {
   this.linkProvided = false;
+  this.playerUrl = null;
   let winnerMethodRunning: number = Math.floor(Math.random() * this.methodRunningPhrases.length);
   this.labelText = this.methodRunningPhrases[winnerMethodRunning]
 
@@ -54,8 +59,13 @@ try
     }
     htmlContent = await pageResponse.text();
     SizeAndId = this.getFanIdAndCount(htmlContent);
-    let albumLinks = await this.requestWishlistItems(SizeAndId);
-    this.link = this.getRandomWishlistItem(albumLinks, SizeAndId[0]);
+    let items = await this.requestWishlistItems(SizeAndId);
+    let item = this.getRandomWishlistItem(items);
+    this.link = item.item_url;
+    this.coverUrl = item.item_art_url ?? "";
+    this.albumTitle = item.item_title ?? "";
+    this.artistName = item.band_name ?? "";
+    this.playerUrl = this.getPlayerUrl(item);
     this.linkProvided = true;
     window.open(this.link);
     let winnerPhrase: number = Math.floor(Math.random() * this.successPhrases.length);
@@ -94,7 +104,7 @@ getFanIdAndCount(htmlContent: string): string[]
   return result;
 }
 
-async requestWishlistItems(SizeAndId: string[]): Promise<string[]> {
+async requestWishlistItems(SizeAndId: string[]): Promise<any[]> {
   let url: string = "https://bandcamp.com/api/fancollection/1/wishlist_items";
   let response = await fetch(`/apirequest`,
     {
@@ -110,20 +120,19 @@ async requestWishlistItems(SizeAndId: string[]): Promise<string[]> {
       })
     }).then(res => res.json())
 
-  let albumLinks = [];
-  for (let item in response.items) {
-    let album = response.items[item];
-    albumLinks.push(album.item_url);
-  }
-
-  return albumLinks;
+  return response.items;
 }
 
-getRandomWishlistItem(albumlinks: string[], size: string): string {
-      
-    let winner: number = Math.floor(Math.random() * Number(size));
-  return albumlinks[winner];
-    
+getPlayerUrl(item: any): SafeResourceUrl | null {
+  const id = Number(item.tralbum_id);
+  if (!Number.isInteger(id)) { return null; }
+  const type = item.tralbum_type === "t" ? "track" : "album";
+  return this.sanitizer.bypassSecurityTrustResourceUrl(
+    `https://bandcamp.com/EmbeddedPlayer/${type}=${id}/size=large/bgcol=ffffff/linkcol=1da0c3/tracklist=false/artwork=none/transparent=true/`);
+}
+
+getRandomWishlistItem(items: any[]): any {
+  return items[Math.floor(Math.random() * items.length)];
 }
 
 methodRunningPhrases = [

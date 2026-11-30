@@ -17,7 +17,20 @@
         <a class="dos" [href]="link" target="_blank" rel="noopener noreferrer">{{link}}</a>
         }
       </div>
-    
+
+      @if (linkProvided) {
+      <div class="result">
+        @if (coverUrl) {
+        <a [href]="link" target="_blank" rel="noopener noreferrer">
+          <img class="cover" [src]="coverUrl" [alt]="albumTitle + ' by ' + artistName">
+        </a>
+        }
+        @if (playerUrl) {
+        <iframe class="player" [src]="playerUrl" seamless title="Bandcamp player"></iframe>
+        }
+      </div>
+      }
+
       <p class="mainP">
         Got too much good music on your Watchlist and you don't know
         where to start?
