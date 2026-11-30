@@ -67,7 +67,6 @@ try
     this.artistName = item.band_name ?? "";
     this.playerUrl = this.getPlayerUrl(item);
     this.linkProvided = true;
-    window.open(this.link);
     let winnerPhrase: number = Math.floor(Math.random() * this.successPhrases.length);
     this.labelText = this.successPhrases[winnerPhrase];
     this.cdr.detectChanges();
