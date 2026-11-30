@@ -3,35 +3,41 @@
   <main class="main">
     <div>
       <h1>Bandcamp Backlog Breaker</h1>
-      <input name="InputField" type="text" placeholder="Your Bandcamp name..." id="Input">
-      <button type="button" (click)="getUserWishlistData()">Let's rock</button>
-      
+      <form (submit)="onSubmit($event, nameInput.value)">
+        <input #nameInput name="InputField" type="text" placeholder="Your Bandcamp name..." id="Input"
+               maxlength="100" autocomplete="off" autocapitalize="none" spellcheck="false">
+        <button type="submit" [disabled]="isRunning()" [attr.aria-busy]="isRunning()">Let's rock</button>
+      </form>
+
       <div class="uno">
-        @if (errorMessage) {
-        <label>{{labelText}}</label>
-        }
-      </div>      
-      
-      <div>
-        @if (linkProvided) {
-        <a class="dos" [href]="link" target="_blank" rel="noopener noreferrer">{{link}}</a>
-        }
+        <label>{{ labelText() }}</label>
       </div>
 
-      @if (linkProvided) {
+      @if (isRunning() && isLargeList()) {
+      <div class="loader" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Big wishlist! Loading it may take a few seconds...</span>
+      </div>
+      }
+
+      @if (recommendation(); as rec) {
+      <div>
+        <a class="dos" [href]="rec.link" target="_blank" rel="noopener noreferrer">{{ rec.link }}</a>
+      </div>
+
       <div class="result">
-        @if (coverUrl) {
-        <a [href]="link" target="_blank" rel="noopener noreferrer">
-          <img class="cover" [src]="coverUrl" [alt]="albumTitle + ' by ' + artistName">
+        @if (rec.coverUrl) {
+        <a [href]="rec.link" target="_blank" rel="noopener noreferrer">
+          <img class="cover" [src]="rec.coverUrl" [alt]="rec.albumTitle + ' by ' + rec.artistName">
         </a>
         }
-        @if (playerUrl) {
-        <iframe class="player" [src]="playerUrl" seamless title="Bandcamp player"></iframe>
+        @if (rec.playerUrl) {
+        <iframe class="player" [src]="rec.playerUrl" seamless title="Bandcamp player"></iframe>
         }
       </div>
       }
 
-      @if (!linkProvided) {
+      @if (!recommendation()) {
       <p class="mainP">
         Got too much good music on your Watchlist and you don't know
         where to start?
@@ -41,7 +47,7 @@
       </p>
       }
 
-      @if (!linkProvided) {
+      @if (!recommendation()) {
       <details class="help">
         <summary>How does this work?</summary>
         <ol>

@@ -1,7 +1,20 @@
-import { Component, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { ChangeDetectorRef } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import {
+  BandcampUnavailableError, ProfileNotFoundError, RateLimitedError, WishlistItem,
+  WishlistService, WishlistUnavailableError, normalizeBandcampName
+} from './wishlist.service';
+
+/** From this wishlist size on, a loading indicator is shown. */
+export const LARGE_WISHLIST = 500;
+
+interface Recommendation {
+  link: string;
+  coverUrl: string;
+  albumTitle: string;
+  artistName: string;
+  playerUrl: SafeResourceUrl | null;
+}
 
 @Component({
   selector: 'app-root',
@@ -9,153 +22,78 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
   styleUrl: './app.css'
 })
 export class App {
-  constructor(private http: HttpClient, private cdr: ChangeDetectorRef, private sanitizer: DomSanitizer) {
-    
-}
+  private readonly wishlist = inject(WishlistService);
+  private readonly sanitizer = inject(DomSanitizer);
 
-title = 'Bandcamp Backlog Breaker';
-errorMessage: boolean = true;
-labelText = ""
-isRunning = false
-linkProvided: boolean = false;
-link = ""
-coverUrl = ""
-albumTitle = ""
-artistName = ""
-playerUrl: SafeResourceUrl | null = null;
+  readonly title = 'Bandcamp Backlog Breaker';
+  readonly labelText = signal('');
+  readonly isRunning = signal(false);
+  readonly isLargeList = signal(false);
+  readonly recommendation = signal<Recommendation | null>(null);
 
-async getUserWishlistData(): Promise<void> {
-  if (this.isRunning)
-  {
-    return;
+  async onSubmit(event: Event, input: string): Promise<void> {
+    event.preventDefault();
+    await this.getUserWishlistData(input);
   }
 
-  this.isRunning = true;
-try
-  {
-  this.linkProvided = false;
-  this.playerUrl = null;
-  let winnerMethodRunning: number = Math.floor(Math.random() * this.methodRunningPhrases.length);
-  this.labelText = this.methodRunningPhrases[winnerMethodRunning]
-
-  var input = (document.getElementById("Input") as HTMLInputElement).value.trimEnd();
-  if (input === "")
-  {
-    this.labelText = "Something went wrong. You can find your Bandcamp name in the link of your profile page."
-    this.isRunning = false;
-    return;
-  }
-  let wishlist: string = "https://bandcamp.com/" + encodeURIComponent(input) + "/wishlist";
-      
-  var htmlContent: string;
-  var SizeAndId = new Array<string>(2);
-  
-    const pageResponse = await fetch(`/apirequest?url=${encodeURIComponent(wishlist)}`);
-    if (!pageResponse.ok) {
-      this.labelText = pageResponse.status === 404
-        ? "We couldn't find this profile. Check the name in your Bandcamp profile link (bandcamp.com/your-name)."
-        : "Bandcamp is not answering our request right now. Please try again later.";
-      this.cdr.detectChanges();
-      this.isRunning = false;
+  async getUserWishlistData(input: string): Promise<void> {
+    if (this.isRunning()) {
       return;
     }
-    htmlContent = await pageResponse.text();
-    SizeAndId = this.getFanIdAndCount(htmlContent);
-    let item = await this.requestRandomWishlistItem(SizeAndId);
-    if (!item) { throw new Error("Wishlist size not found"); }
-    this.link = item.item_url;
-    this.coverUrl = item.item_art_url ?? "";
-    this.albumTitle = item.item_title ?? "";
-    this.artistName = item.band_name ?? "";
-    this.playerUrl = this.getPlayerUrl(item);
-    this.linkProvided = true;
-    let winnerPhrase: number = Math.floor(Math.random() * this.successPhrases.length);
-    this.labelText = this.successPhrases[winnerPhrase];
-    this.cdr.detectChanges();
-    this.isRunning = false;
-  }
-  catch (e)
-  {
-    this.labelText = (e instanceof Error && e.message === "Wishlist size not found")
-      ? "This wishlist is empty or private. Make it public in your Bandcamp settings and try again."
-      : "Something went wrong. You can find your Bandcamp name in the link of your profile page.";
-    this.cdr.detectChanges();
-    this.isRunning = false;
-  }
 
+    this.isRunning.set(true);
+    this.isLargeList.set(false);
+    this.recommendation.set(null);
+    this.labelText.set(this.methodRunningPhrases[Math.floor(Math.random() * this.methodRunningPhrases.length)]);
 
-}
+    try {
+      const name = normalizeBandcampName(input);
+      if (!name) {
+        this.labelText.set("Something went wrong. You can find your Bandcamp name in the link of your profile page.");
+        return;
+      }
 
-getFanIdAndCount(htmlContent: string): string[]
-{
-  let result = new Array<string>(2);
-
-  const regexWishlistCount = /<li\s+data-tab="wishlist"[^>]*>\s*<span[^>]*>\s*[^<]*<span\s+class="count">(\d+)<\/span>\s*<\/span>\s*<\/li>/
-  let wishlistSize = htmlContent.match(regexWishlistCount);
-  if (wishlistSize && wishlistSize[1]) {
-    result[0] = wishlistSize[1];
-  }
-  else {throw new Error("Wishlist size not found");}
-
-  const regexFanId = /fan_id&quot;:(\d+)/
-  let fanId = htmlContent.match(regexFanId);
-  if (fanId && fanId[1]) {
-    result[1] = fanId[1];
-  }
-  else {throw new Error ("Fan-Id not found") }
-
-  return result;
-}
-
-// Picks a random position first and only loads the wishlist up to that position
-// (the API can only be read from the newest item downwards). The result is still
-// uniformly random, but needs on average only half of the data and requests.
-async requestRandomWishlistItem(SizeAndId: string[]): Promise<any> {
-  let url: string = "https://bandcamp.com/api/fancollection/1/wishlist_items";
-  const total = Math.floor(Math.random() * Number(SizeAndId[0])) + 1;
-  const pageSize = 2000;   // large pages: a typical wishlist needs a single request
-  const maxPages = 25;
-  const pauseMs = 750;     // short pause between pages, only relevant for huge wishlists
-
-  let items: any[] = [];
-  let token = "9999999999:9999999999:a::";
-
-  for (let page = 0; page < maxPages; page++) {
-    if (page > 0) {
-      await new Promise(resolve => setTimeout(resolve, pauseMs));
+      const item = await this.wishlist.getRandomItem(name, total => this.isLargeList.set(total >= LARGE_WISHLIST));
+      this.recommendation.set(this.toRecommendation(item));
+      this.labelText.set(this.successPhrases[Math.floor(Math.random() * this.successPhrases.length)]);
     }
-
-    const res = await fetch(`/apirequest`,
-      {
-        method: "POST",
-        body: JSON.stringify({
-          "url": url,
-          "count": Math.min(total - items.length, pageSize).toString(),
-          "fan_id": SizeAndId[1],
-          "older_than_token": token
-        })
-      });
-    if (!res.ok) { throw new Error("Wishlist request failed"); }
-    const response = await res.json();
-
-    items = items.concat(response.items ?? []);
-    if (!response.more_available || !response.last_token || items.length >= total) {
-      break;
+    catch (e) {
+      this.labelText.set(this.errorMessage(e));
     }
-    token = response.last_token;
+    finally {
+      this.isLargeList.set(false);
+      this.isRunning.set(false);
+    }
   }
 
-  // the item at the picked position is the last one loaded
-  return items[items.length - 1];
-}
+  private toRecommendation(item: WishlistItem): Recommendation {
+    const type = item.tralbum_type === "t" ? "track" : "album";
+    return {
+      link: item.item_url,
+      coverUrl: item.item_art_url ?? "",
+      albumTitle: item.item_title ?? "",
+      artistName: item.band_name ?? "",
+      // tralbum_id is validated as an integer by the wishlist service
+      playerUrl: this.sanitizer.bypassSecurityTrustResourceUrl(
+        `https://bandcamp.com/EmbeddedPlayer/${type}=${item.tralbum_id}/size=large/bgcol=ffffff/linkcol=1da0c3/tracklist=false/artwork=none/transparent=true/`)
+    };
+  }
 
-getPlayerUrl(item: any): SafeResourceUrl | null {
-  const id = Number(item.tralbum_id);
-  if (!Number.isInteger(id)) { return null; }
-  const type = item.tralbum_type === "t" ? "track" : "album";
-  return this.sanitizer.bypassSecurityTrustResourceUrl(
-    `https://bandcamp.com/EmbeddedPlayer/${type}=${id}/size=large/bgcol=ffffff/linkcol=1da0c3/tracklist=false/artwork=none/transparent=true/`);
-}
+  private errorMessage(e: unknown): string {
+    if (e instanceof ProfileNotFoundError) {
+      return "We couldn't find this profile. Check the name in your Bandcamp profile link (bandcamp.com/your-name).";
+    }
+    if (e instanceof WishlistUnavailableError) {
+      return "This wishlist is empty or private. Make it public in your Bandcamp settings and try again.";
+    }
+    if (e instanceof RateLimitedError) {
+      return "Whoa, slow down! Too many requests. Please wait a minute and try again.";
+    }
+    if (e instanceof BandcampUnavailableError) {
+      return "Bandcamp is not answering our request right now. Please try again later.";
+    }
+    return "Something went wrong. You can find your Bandcamp name in the link of your profile page.";
+  }
 
 methodRunningPhrases = [
   "Spin the wheel!",
