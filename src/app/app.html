@@ -28,7 +28,8 @@
       <div class="result">
         @if (rec.coverUrl) {
         <a [href]="rec.link" target="_blank" rel="noopener noreferrer">
-          <img class="cover" [src]="rec.coverUrl" [alt]="rec.albumTitle + ' by ' + rec.artistName">
+          <img class="cover" width="210" height="210" decoding="async"
+               [src]="rec.coverUrl" [alt]="rec.albumTitle + ' by ' + rec.artistName">
         </a>
         }
         @if (rec.playerUrl) {

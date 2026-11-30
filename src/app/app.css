@@ -188,6 +188,11 @@ img.cover {
   width: 14rem;
   max-width: 100%;
   height: auto;
+  /* Bandcamp cover art is square: reserve the space before the image has loaded,
+     so nothing jumps when it appears. */
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  background: #e6e6e6;
 }
 
 iframe.player {
