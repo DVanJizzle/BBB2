@@ -6,7 +6,8 @@ const bandcampHeaders = {
 
 function errorResponse(status: number, message: string): Response {
   return new Response(JSON.stringify({ error: message, upstreamStatus: status }), {
-    status: 502,
+    // pass 404 through so the client can tell "profile not found" from "Bandcamp unreachable"
+    status: status === 404 ? 404 : 502,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Access-Control-Allow-Origin": "*",

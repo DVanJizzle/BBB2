@@ -45,14 +45,16 @@ try
     this.isRunning = false;
     return;
   }
-  let wishlist: string = "https://bandcamp.com/" + input + "/wishlist";
+  let wishlist: string = "https://bandcamp.com/" + encodeURIComponent(input) + "/wishlist";
       
   var htmlContent: string;
   var SizeAndId = new Array<string>(2);
   
     const pageResponse = await fetch(`/apirequest?url=${encodeURIComponent(wishlist)}`);
     if (!pageResponse.ok) {
-      this.labelText = "Bandcamp is not answering our request right now. Please try again later.";
+      this.labelText = pageResponse.status === 404
+        ? "We couldn't find this profile. Check the name in your Bandcamp profile link (bandcamp.com/your-name)."
+        : "Bandcamp is not answering our request right now. Please try again later.";
       this.cdr.detectChanges();
       this.isRunning = false;
       return;
@@ -60,6 +62,7 @@ try
     htmlContent = await pageResponse.text();
     SizeAndId = this.getFanIdAndCount(htmlContent);
     let items = await this.requestWishlistItems(SizeAndId);
+    if (!items || items.length === 0) { throw new Error("Wishlist size not found"); }
     let item = this.getRandomWishlistItem(items);
     this.link = item.item_url;
     this.coverUrl = item.item_art_url ?? "";
@@ -72,9 +75,11 @@ try
     this.cdr.detectChanges();
     this.isRunning = false;
   }
-  catch
+  catch (e)
   {
-    this.labelText = "Something went wrong. You can find your Bandcamp name in the link of your profile page.";
+    this.labelText = (e instanceof Error && e.message === "Wishlist size not found")
+      ? "This wishlist is empty or private. Make it public in your Bandcamp settings and try again."
+      : "Something went wrong. You can find your Bandcamp name in the link of your profile page.";
     this.cdr.detectChanges();
     this.isRunning = false;
   }
