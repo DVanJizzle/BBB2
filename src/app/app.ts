@@ -44,9 +44,15 @@ try
       
   var htmlContent: string;
   var SizeAndId = new Array<string>(2);
-
   
-    htmlContent = await fetch(`/apirequest?url=${encodeURIComponent(wishlist)}`).then(res => res.text());
+    const pageResponse = await fetch(`/apirequest?url=${encodeURIComponent(wishlist)}`);
+    if (!pageResponse.ok) {
+      this.labelText = "Bandcamp is not answering our request right now. Please try again later.";
+      this.cdr.detectChanges();
+      this.isRunning = false;
+      return;
+    }
+    htmlContent = await pageResponse.text();
     SizeAndId = this.getFanIdAndCount(htmlContent);
     let albumLinks = await this.requestWishlistItems(SizeAndId);
     this.link = this.getRandomWishlistItem(albumLinks, SizeAndId[0]);

@@ -1,9 +1,34 @@
+const bandcampHeaders = {
+  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  "Accept-Language": "en-US,en;q=0.9",
+  "Referer": "https://bandcamp.com/",
+};
+
+function errorResponse(status: number, message: string): Response {
+  return new Response(JSON.stringify({ error: message, upstreamStatus: status }), {
+    status: 502,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Access-Control-Allow-Origin": "*",
+    },
+  });
+}
+
 export async function onRequestGet({request}) {
   const query = new URL(request.url);
   const url = query.searchParams.get("url");
 
-  var htmlContent: string;
-  htmlContent = await fetch(url).then(res => res.text());
+  if (!url || new URL(url).hostname !== "bandcamp.com") {
+    return new Response("Invalid url", { status: 400 });
+  }
+
+  const upstream = await fetch(url, {
+    headers: { ...bandcampHeaders, "Accept": "text/html,application/xhtml+xml" },
+  });
+  if (!upstream.ok) {
+    return errorResponse(upstream.status, `Bandcamp responded with ${upstream.status}`);
+  }
+  const htmlContent = await upstream.text();
 
   return new Response(htmlContent, {
     headers: {
@@ -14,24 +39,35 @@ export async function onRequestGet({request}) {
 }
 
 export async function onRequestPost({request}) {
-  let body = await request.json();
-  
-  let response = await fetch(body.url,
+  let body: any = await request.json();
+
+  if (!body.url || new URL(body.url).hostname !== "bandcamp.com") {
+    return new Response("Invalid url", { status: 400 });
+  }
+
+  const upstream = await fetch(body.url,
     {
       method: "POST",
       headers: {
+        ...bandcampHeaders,
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+        "Origin": "https://bandcamp.com",
       },
-      
       body: JSON.stringify({
         "count": body.count,
         "fan_id": body.fan_id,
         "older_than_token": body.older_than_token
       })
-    }).then(res => res.json())
+    });
+  if (!upstream.ok) {
+    return errorResponse(upstream.status, `Bandcamp responded with ${upstream.status}`);
+  }
+  const response = await upstream.json();
 
   return new Response(JSON.stringify(response), {
     headers: {
-      "Content-Type": "text/html; charset=utf-8",
+      "Content-Type": "application/json; charset=utf-8",
       "Access-Control-Allow-Origin": "*",
     },
   });
