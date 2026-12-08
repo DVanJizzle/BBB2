@@ -53,7 +53,7 @@ describe('App', () => {
     await fixture.whenStable();
 
     expect(button.disabled).toBe(false);
-    expect(el.querySelector('a.dos')?.getAttribute('href')).toBe('https://a.bandcamp.com/album/x');
+    expect(el.querySelector('a.dos')).toBeNull(); // text link is gone
     expect(el.querySelector('iframe.player')).not.toBeNull();
     expect(el.querySelector('p.mainP')).toBeNull(); // intro text is hidden
   });
