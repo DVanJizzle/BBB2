@@ -21,10 +21,6 @@
       }
 
       @if (recommendation(); as rec) {
-      <div>
-        <a class="dos" [href]="rec.link" target="_blank" rel="noopener noreferrer">{{ rec.link }}</a>
-      </div>
-
       <div class="result">
         @if (rec.coverUrl) {
         <a [href]="rec.link" target="_blank" rel="noopener noreferrer">

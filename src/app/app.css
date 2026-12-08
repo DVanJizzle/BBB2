@@ -168,12 +168,6 @@ div.uno {
   width: 95%;
 }
 
-a.dos {
-  font-size: 1.5rem;
-  width: 90%;
-  line-break: anywhere;
-}
-
 div.result {
   display: flex;
   flex-wrap: wrap;
